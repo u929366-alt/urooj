@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "crypto";
 import { cache } from "react";
 import { getPayloadClient } from "./auth";
+import { sendMail } from "./mailer";
 import { siteConfig } from "@/lib/site";
 import type { Payment, User } from "@/payload-types";
 
@@ -196,29 +197,24 @@ export async function sendPaymentInstructions(payment: Payment): Promise<void> {
   const payload = await getPayloadClient();
   const amount = formatRupees(payment.amount);
 
-  try {
-    await payload.sendEmail({
-      to: payment.payerEmail,
-      subject: `Your Hunarsaaz payment reference ${payment.reference}`,
-      html: paymentEmailHTML(payment, { confirmed: false }),
-    });
-  } catch (error) {
-    // A failed email must not lose the payment record — the reference is
-    // still shown on screen, and staff can see the record in the admin.
-    console.error("[payments] could not email instructions:", error);
-  }
+  // sendMail swallows and records its own failures: a mail server that is
+  // down must not lose the payment record, because the reference is still on
+  // screen and the row is still in the admin.
+  await sendMail(payload, {
+    to: payment.payerEmail,
+    subject: `Your Hunarsaaz payment reference ${payment.reference}`,
+    html: paymentEmailHTML(payment, { confirmed: false }),
+    kind: "payment",
+  });
 
-  try {
-    await payload.sendEmail({
-      to: siteConfig.email,
-      subject: `New ${payment.purpose} pending: ${amount} (${payment.reference})`,
-      html: `<p>${payment.payerName} (${payment.payerEmail}) has been asked to transfer
-             ${amount}, reference <strong>${payment.reference}</strong>.</p>
-             <p>Confirm it in the admin once it appears on the statement.</p>`,
-    });
-  } catch (error) {
-    console.error("[payments] could not notify the organisation:", error);
-  }
+  await sendMail(payload, {
+    to: siteConfig.email,
+    subject: `New ${payment.purpose} pending: ${amount} (${payment.reference})`,
+    html: `<p>${payment.payerName} (${payment.payerEmail}) has been asked to transfer
+           ${amount}, reference <strong>${payment.reference}</strong>.</p>
+           <p>Confirm it in the admin once it appears on the statement.</p>`,
+    kind: "staff-alert",
+  });
 }
 
 /**
@@ -309,15 +305,12 @@ export async function confirmPayment(
   // moment. Two emails a minute apart, both about the same money, read as a
   // system talking to itself.
   if (updated.purpose !== "workshop") {
-    try {
-      await payload.sendEmail({
-        to: updated.payerEmail,
-        subject: `Receipt ${receiptNumber} — thank you`,
-        html: paymentEmailHTML(updated, { confirmed: true }),
-      });
-    } catch (error) {
-      console.error("[payments] could not email the receipt:", error);
-    }
+    await sendMail(payload, {
+      to: updated.payerEmail,
+      subject: `Receipt ${receiptNumber} — thank you`,
+      html: paymentEmailHTML(updated, { confirmed: true }),
+      kind: "payment",
+    });
   }
 
   return updated;

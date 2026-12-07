@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { CheckCircle2, Clock, Upload } from "lucide-react";
 import { registerForWorkshopAction, type RegistrationState } from "@/lib/lms/workshopActions";
@@ -72,30 +72,59 @@ export function WorkshopRegistrationForm({
     registerForWorkshopAction,
     null,
   );
+  /**
+   * Identifies this filling-in of the form.
+   *
+   * Sent with the submission so the server can tell a double-click from a
+   * second booking. Minted once per mount in a lazy initialiser — not in the
+   * render body, which would make a new one on every keystroke, and not from
+   * Date.now() in the body either, which React's rules of purity forbid for
+   * exactly that reason. useId is the stable part; the random suffix is what
+   * stops two people's forms colliding.
+   *
+   * Resetting it is what makes "register someone else" work: after a
+   * successful booking the form is re-mounted with a fresh key, so the next
+   * submission carries a new token and is written down as its own booking.
+   */
+  const formId = useId();
+  const [submissionToken] = useState(
+    () => `${formId}-${Math.random().toString(36).slice(2, 10)}`,
+  );
   const [category, setCategory] = useState<"professional" | "student">("professional");
   const [places, setPlaces] = useState(1);
   const [chosen, setChosen] = useState<string | null>(null);
 
+  /**
+   * Some workshops charge everybody the same — "Open for All", one price on
+   * the flyer. Asking such a person to pick "Professional" or "Student" is a
+   * question with no consequence, and a form that asks those is a form people
+   * stop trusting. The choice is hidden when it cannot change the fee; the
+   * field still posts, so nothing downstream has to know.
+   */
+  const onePrice = priceProfessional === priceStudent;
   const unit = category === "student" ? priceStudent : priceProfessional;
   const total = unit * places;
   const money = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
   /**
-   * They are already on the list. Said plainly, because the alternative —
-   * which is what this used to do — was to thank them for a booking that was
-   * never written down.
+   * The same form was sent twice. Not "you are already registered" — that
+   * used to be said to anyone whose address was on the list, including a
+   * group leader coming back to book colleagues, and their booking was
+   * dropped on the floor. This is only ever a double-click or a refresh, and
+   * it says so.
    */
-  if (state?.alreadyRegistered) {
-    const { alreadyRegistered: already } = state;
+  if (state?.duplicateSubmission) {
+    const already = state.duplicateSubmission;
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
         <Clock className="h-8 w-8 text-amber-600" aria-hidden />
         <h2 className="mt-3 font-display text-xl font-bold text-primary-900">
-          You are already registered
+          That one is already in
         </h2>
         <p className="mt-2 text-sm text-gray-700">
-          We already have a registration for <strong>{already.email}</strong> on this workshop,
-          so we have not created a second one.
+          This form was sent twice — most likely the button was pressed twice, or the page was
+          refreshed. We have kept the first one for <strong>{already.email}</strong> and not
+          made a duplicate.
           {already.reference && (
             <>
               {" "}
@@ -112,13 +141,9 @@ export function WorkshopRegistrationForm({
         )}
 
         <p className="mt-3 rounded-xl bg-white px-4 py-3 text-sm text-gray-700">
-          <strong>Booking for more people?</strong> Places for colleagues cannot be added
-          through this form once you are registered. Write to{" "}
-          <a href={`mailto:${contactEmail}`} className="font-semibold text-primary-600">
-            {contactEmail}
-          </a>{" "}
-          with their names and we will add them — we have already been told you tried, so you
-          may hear from us first.
+          <strong>Booking for somebody else as well?</strong> Reload this page and fill the form
+          in again — a second booking from the same email address is perfectly fine and will be
+          recorded on its own.
         </p>
       </div>
     );
@@ -162,6 +187,7 @@ export function WorkshopRegistrationForm({
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="submissionToken" value={submissionToken} />
 
       {state?.error && (
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>
@@ -176,6 +202,9 @@ export function WorkshopRegistrationForm({
           Transfer the fee, then fill in the rest of this form and attach your receipt to it.
         </p>
 
+        {onePrice ? (
+          <input type="hidden" name="category" value="professional" />
+        ) : (
         <fieldset className="mt-4">
           <legend className="text-sm font-semibold text-primary-900">I am registering as</legend>
           <div className="mt-2 grid grid-cols-2 gap-3">
@@ -206,6 +235,7 @@ export function WorkshopRegistrationForm({
             ))}
           </div>
         </fieldset>
+        )}
 
         <div className="mt-4">
           <label htmlFor="groupSize" className="block text-sm font-semibold text-primary-900">

@@ -7,6 +7,7 @@ import config from "@payload-config";
 import { requireStaff } from "./auth";
 import { certificateHTML, declineHTML, followUpHTML, joiningHTML } from "./workshopEmails";
 import { issueWorkshopCertificates } from "./workshopCertificates";
+import { sendMail } from "./mailer";
 import { certificateFileName, certificatePdf } from "./certificatePdf";
 import { siteConfig } from "@/lib/site";
 import type { Workshop } from "@/payload-types";
@@ -77,15 +78,14 @@ export async function declineRegistrationAction(formData: FormData) {
   });
 
   if (workshop) {
-    try {
-      await payload.sendEmail({
-        to: registration.email,
-        subject: `About your registration — ${workshop.title}`,
-        html: declineHTML(workshop, registration, reason),
-      });
-    } catch (error) {
-      console.error("[workshops] decline email failed:", error);
-    }
+    await sendMail(payload, {
+      to: registration.email,
+      subject: `About your registration — ${workshop.title}`,
+      html: declineHTML(workshop, registration, reason),
+      kind: "decline",
+      workshop: workshop.id,
+      registration: registration.id,
+    });
   }
 
   revalidatePath("/learn/workshops");
@@ -175,17 +175,19 @@ export async function sendJoiningLinksAction(formData: FormData) {
     for (const person of people) {
       if (already.has(person.email)) continue;
       already.add(person.email);
-      try {
-        await payload.sendEmail({
-          to: person.email,
-          subject: `Your joining link — ${workshop.title}`,
-          html: joiningHTML(workshop, person.name, person.seat),
-        });
+      const result = await sendMail(payload, {
+        to: person.email,
+        subject: `Your joining link — ${workshop.title}`,
+        html: joiningHTML(workshop, person.name, person.seat),
+        kind: "joining",
+        workshop: workshop.id,
+        registration: registration.id,
+      });
+      if (result.ok) {
         delivered += 1;
         sent += 1;
-      } catch (error) {
+      } else {
         failed += 1;
-        console.error(`[workshops] joining link to ${person.email} failed:`, error);
       }
     }
 
@@ -255,13 +257,6 @@ export async function issueCertificatesAction(formData: FormData) {
    * The office keeps a copy of every award. Configurable without a
    * deployment, because who should be copied is not a code decision.
    */
-  const bcc = (process.env.CERTIFICATE_BCC?.trim()
-    ? process.env.CERTIFICATE_BCC.split(",")
-    : siteConfig.certificateBcc
-  )
-    .map((address) => address.trim())
-    .filter(Boolean);
-
   let sent = 0;
   let failed = 0;
   for (const certificate of issued.issued) {
@@ -289,9 +284,9 @@ export async function issueCertificatesAction(formData: FormData) {
         console.error(`[workshops] could not draw the PDF for ${certificate.serial}:`, error);
       }
 
-      await payload.sendEmail({
+      // The office is blind-copied by sendMail, as on everything else.
+      const result = await sendMail(payload, {
         to: certificate.holderEmail,
-        bcc: bcc.length > 0 ? bcc : undefined,
         replyTo: workshop.contactEmail ?? siteConfig.email,
         subject: `Your certificate — ${workshop.title}`,
         html: certificateHTML(
@@ -301,8 +296,15 @@ export async function issueCertificatesAction(formData: FormData) {
           `${base}/certificates/${certificate.serial}`,
         ),
         attachments,
+        kind: "certificate",
+        workshop: workshop.id,
+        registration:
+          typeof certificate.registration === "object" && certificate.registration
+            ? certificate.registration.id
+            : certificate.registration,
       });
-      sent += 1;
+      if (result.ok) sent += 1;
+      else failed += 1;
     } catch (error) {
       failed += 1;
       console.error(`[workshops] certificate email to ${certificate.holderEmail} failed:`, error);
@@ -397,27 +399,29 @@ export async function sendFollowUpAction(formData: FormData) {
     for (const person of people) {
       if (already.has(person.email)) continue;
       already.add(person.email);
-      try {
-        await payload.sendEmail({
-          to: person.email,
-          subject,
-          // Replies go to a person who reads email, not to the mailbox the
-          // server authenticates as.
-          replyTo: workshop.contactEmail ?? staff.email,
-          html: followUpHTML(workshop, person.name, {
-            heading: heading || subject,
-            body,
-            feedbackUrl: feedbackUrl || undefined,
-            feedbackLabel: feedbackLabel || undefined,
-            handoutUrl: handoutUrl || undefined,
-            handoutLabel: handoutLabel || undefined,
-          }),
-        });
+      const result = await sendMail(payload, {
+        to: person.email,
+        subject,
+        // Replies go to a person who reads email, not to the mailbox the
+        // server authenticates as.
+        replyTo: workshop.contactEmail ?? staff.email,
+        html: followUpHTML(workshop, person.name, {
+          heading: heading || subject,
+          body,
+          feedbackUrl: feedbackUrl || undefined,
+          feedbackLabel: feedbackLabel || undefined,
+          handoutUrl: handoutUrl || undefined,
+          handoutLabel: handoutLabel || undefined,
+        }),
+        kind: "follow-up",
+        workshop: workshop.id,
+        registration: registration.id,
+      });
+      if (result.ok) {
         recipients.push(`${person.name} <${person.email}>`);
         sent += 1;
-      } catch (error) {
+      } else {
         failed += 1;
-        console.error(`[workshops] follow-up to ${person.email} failed:`, error);
       }
     }
   }
@@ -433,9 +437,11 @@ export async function sendFollowUpAction(formData: FormData) {
    */
   if (sent > 0) {
     try {
-      await payload.sendEmail({
+      await sendMail(payload, {
         to: staff.email,
         subject: `[Copy] ${subject}`,
+        kind: "follow-up",
+        workshop: workshop.id,
         replyTo: workshop.contactEmail ?? staff.email,
         html: `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;padding:16px 24px 0;color:#1f2937;line-height:1.5">

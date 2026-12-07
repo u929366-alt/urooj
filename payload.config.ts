@@ -30,6 +30,7 @@ import { Workshops } from "./src/collections/Workshops.ts";
 import { WorkshopRegistrations } from "./src/collections/WorkshopRegistrations.ts";
 import { PaymentReceipts } from "./src/collections/PaymentReceipts.ts";
 import { WorkshopCertificates } from "./src/collections/WorkshopCertificates.ts";
+import { EmailLog } from "./src/collections/EmailLog.ts";
 import { LiveAttendance } from "./src/collections/LiveAttendance.ts";
 import { Payments } from "./src/collections/Payments.ts";
 
@@ -144,6 +145,7 @@ export default buildConfig({
     WorkshopRegistrations,
     WorkshopCertificates,
     PaymentReceipts,
+    EmailLog,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET ?? "",

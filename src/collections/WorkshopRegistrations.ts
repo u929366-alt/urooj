@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { confirmationHTML } from "../lib/lms/workshopEmails.ts";
+import { sendMail } from "../lib/lms/mailer.ts";
 import type { Workshop } from "../payload-types.ts";
 
 /**
@@ -212,12 +213,21 @@ export const WorkshopRegistrations: CollectionConfig = {
                 });
           if (!workshop) return;
 
-          await payload.sendEmail({
+          const result = await sendMail(payload, {
             to: doc.email,
             subject: `Your place is confirmed — ${workshop.title}`,
             html: confirmationHTML(workshop, doc),
+            kind: "confirmation",
+            workshop: workshop.id,
+            registration: doc.id,
           });
-          payload.logger.info(`[workshops] confirmation letter sent to ${doc.email}`);
+          if (result.ok) {
+            payload.logger.info(`[workshops] confirmation letter sent to ${doc.email}`);
+          } else {
+            // Already recorded as a failed row in the email log, which is
+            // where anybody without server-log access will look for it.
+            payload.logger.error(`[workshops] confirmation email failed: ${result.error}`);
+          }
         } catch (error) {
           payload.logger.error(`[workshops] confirmation email failed: ${error}`);
         }
@@ -329,6 +339,24 @@ export const WorkshopRegistrations: CollectionConfig = {
         position: "sidebar",
         description:
           "The reference the registrant was given to quote on their bank transfer. Left blank on a registration you add by hand, one is issued automatically when you save.",
+      },
+    },
+    {
+      /**
+       * Which filling-in of the public form produced this row.
+       *
+       * Only ever used to recognise the same submission arriving twice — a
+       * double-click, a refresh, a back button — so that it is not written
+       * down twice. It deliberately does NOT identify a person: the same
+       * address booking again gets a new token and a new registration, which
+       * is the whole point. Blank on anything staff enter by hand.
+       */
+      name: "submissionToken",
+      type: "text",
+      index: true,
+      admin: {
+        hidden: true,
+        readOnly: true,
       },
     },
     {

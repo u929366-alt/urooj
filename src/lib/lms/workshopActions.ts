@@ -7,7 +7,8 @@ import { z } from "zod";
 import { createPendingPayment, bankInstructions } from "./payments";
 import { getWorkshopBySlug, priceFor, registrationState } from "./workshops";
 import { identifyUpload, MAX_RECEIPT_BYTES } from "./uploads";
-import { repeatAttemptHTML, staffAlertHTML } from "./workshopEmails";
+import { staffAlertHTML } from "./workshopEmails";
+import { sendMail } from "./mailer";
 import { siteConfig } from "@/lib/site";
 
 /**
@@ -32,22 +33,34 @@ export type RegistrationState = {
   fieldErrors?: Record<string, string>;
   success?: { name: string; email: string; amount: number };
   /**
-   * They already had a registration for this workshop. Deliberately not
-   * reported as a success: it used to be, and a second booking — somebody who
-   * registered alone and came back for a group — was answered with "thank
-   * you, we have your registration" while nothing at all was written down.
+   * This exact form was submitted twice — a double-click, a refresh, a back
+   * button. Not the same thing as booking again, and the only case left in
+   * which a second submission does not create a second registration. See the
+   * long note in the action.
    */
-  alreadyRegistered?: {
+  duplicateSubmission?: {
     name: string;
     email: string;
     reference?: string | null;
-    places: number;
     receiptAttached: boolean;
   };
 } | null;
 
 const schema = z.object({
   slug: z.string().trim().min(1),
+  /**
+   * Identifies one filling-in of the form, not one person.
+   *
+   * Generated in the browser when the form is drawn and sent back with it.
+   * Press submit twice, or refresh and resubmit, and the same token comes
+   * back — so that is a duplicate and is collapsed. Open the page again and
+   * fill it in afresh and the token is new, so it is a new booking and is
+   * written down as one.
+   *
+   * This replaces matching on the email address, which could not tell those
+   * two cases apart and guessed wrong in the direction that loses bookings.
+   */
+  submissionToken: z.string().trim().max(64).optional(),
   name: z.string().trim().min(2, "Please enter your full name."),
   email: z.email("Please enter a valid email address."),
   phone: z.string().trim().min(7, "Please enter a phone number we can reach you on."),
@@ -73,6 +86,7 @@ export async function registerForWorkshopAction(
 ): Promise<RegistrationState> {
   const parsed = schema.safeParse({
     slug: formData.get("slug"),
+    submissionToken: formData.get("submissionToken") || undefined,
     name: formData.get("name"),
     email: formData.get("email"),
     phone: formData.get("phone"),
@@ -157,86 +171,109 @@ export async function registerForWorkshopAction(
 
   const payload = await getPayload({ config });
 
-  // Someone pressing the button twice, or coming back unsure whether it went
-  // through, should not end up registered twice.
-  const existing = await payload.find({
-    collection: "workshop-registrations",
-    where: {
-      and: [
-        { workshop: { equals: workshop.id } },
-        { email: { equals: parsed.data.email.toLowerCase() } },
-      ],
-    },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  });
-  if (existing.docs[0]) {
-    const already = existing.docs[0];
-
-    /**
-     * Pressing the button twice must not register anyone twice — but neither
-     * may it throw the second attempt away in silence, which is what it did.
-     * Somebody who registered alone and came back to book for a group was
-     * told "thank you, we have your registration" and nothing was written
-     * down: no row, no receipt, nobody told.
-     *
-     * So: still one registration, but the receipt is kept if we had none,
-     * staff are told, and the person is given the truth rather than a thank
-     * you for something that did not happen.
-     */
-    let receiptAttached = false;
-    if (receiptFile && !already.receipt) {
-      try {
-        const receipt = await payload.create({
-          collection: "payment-receipts",
-          data: {
-            registration: already.id,
-            reference: already.paymentReference ?? undefined,
-          },
-          file: {
-            ...receiptFile,
-            name: `${already.paymentReference ?? already.id}-${receiptFile.name}`,
-          },
-          overrideAccess: true,
-        });
-        await payload.update({
-          collection: "workshop-registrations",
-          id: already.id,
-          data: { receipt: receipt.id, receiptUploadedAt: new Date().toISOString() },
-          overrideAccess: true,
-        });
-        receiptAttached = true;
-      } catch (error) {
-        console.error("[workshops] could not store the repeat receipt:", error);
-      }
-    }
-
-    try {
-      await payload.sendEmail({
-        to: workshop.contactEmail ?? siteConfig.email,
-        subject: `Repeat registration — ${parsed.data.name}`,
-        html: repeatAttemptHTML(workshop, already, {
-          places: parsed.data.groupSize,
-          amount,
-          receiptAttached,
-          hadReceiptAlready: Boolean(already.receipt),
-        }),
-      });
-    } catch (error) {
-      console.error("[workshops] repeat-attempt alert failed:", error);
-    }
-
-    revalidatePath("/learn/workshops");
-    return {
-      alreadyRegistered: {
-        name: already.name,
-        email: already.email,
-        reference: already.paymentReference,
-        places: parsed.data.groupSize,
-        receiptAttached,
+  /**
+   * Is this the same submission arriving twice, or a second booking?
+   *
+   * The old answer was "same email address on this workshop means duplicate,
+   * throw it away". That is wrong, and it cost real registrations. One
+   * address is not one person: a manager books for herself on Monday and for
+   * two colleagues on Thursday; a father registers, then registers his
+   * daughter; an office uses one shared mailbox for everyone. Every one of
+   * those was answered with "you are already registered" and nothing was
+   * written down.
+   *
+   * So the question asked is now the narrow one it should always have been:
+   * is this the same *filling-in of the form*? The token below says so — it
+   * is minted when the form is drawn, so a double-click or a refresh returns
+   * the same one and anything else returns a new one. Nothing else is
+   * grounds for refusing a booking.
+   */
+  const token = parsed.data.submissionToken;
+  if (token) {
+    const sameSubmission = await payload.find({
+      collection: "workshop-registrations",
+      where: {
+        and: [{ workshop: { equals: workshop.id } }, { submissionToken: { equals: token } }],
       },
-    };
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    });
+
+    const already = sameSubmission.docs[0];
+    if (already) {
+      // Keep the receipt if the first attempt went through without one.
+      let receiptAttached = false;
+      if (receiptFile && !already.receipt) {
+        try {
+          const receipt = await payload.create({
+            collection: "payment-receipts",
+            data: {
+              registration: already.id,
+              reference: already.paymentReference ?? undefined,
+            },
+            file: {
+              ...receiptFile,
+              name: `${already.paymentReference ?? already.id}-${receiptFile.name}`,
+            },
+            overrideAccess: true,
+          });
+          await payload.update({
+            collection: "workshop-registrations",
+            id: already.id,
+            data: { receipt: receipt.id, receiptUploadedAt: new Date().toISOString() },
+            overrideAccess: true,
+          });
+          receiptAttached = true;
+        } catch (error) {
+          console.error("[workshops] could not store the repeat receipt:", error);
+        }
+      }
+
+      revalidatePath("/learn/workshops");
+      return {
+        duplicateSubmission: {
+          name: already.name,
+          email: already.email,
+          reference: already.paymentReference,
+          receiptAttached,
+        },
+      };
+    }
+  }
+
+  /**
+   * Earlier bookings from the same address. Looked up only so the staff
+   * alert can mention them — never to refuse this one.
+   */
+  let priorBookings: { reference?: string | null; places: number; when: string }[] = [];
+  try {
+    const earlier = await payload.find({
+      collection: "workshop-registrations",
+      where: {
+        and: [
+          { workshop: { equals: workshop.id } },
+          { email: { equals: parsed.data.email.toLowerCase() } },
+        ],
+      },
+      limit: 10,
+      sort: "-createdAt",
+      depth: 0,
+      overrideAccess: true,
+    });
+    priorBookings = earlier.docs.map((doc) => ({
+      reference: doc.paymentReference,
+      places: doc.groupSize ?? 1,
+      when: new Date(doc.createdAt).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    }));
+  } catch (error) {
+    // Nothing here is load-bearing: a failed lookup costs the alert a
+    // paragraph, and must not cost anybody their place.
+    console.error("[workshops] could not check for earlier bookings:", error);
   }
 
   let reference: string | null = null;
@@ -281,6 +318,7 @@ export async function registerForWorkshopAction(
       status: "pending",
       paymentReference: reference,
       amountDue: amount,
+      submissionToken: token,
     },
     overrideAccess: true,
   });
@@ -318,22 +356,22 @@ export async function registerForWorkshopAction(
   // Staff are told straight away, best effort: a mail server that is down
   // must not make the registrant think their booking failed, because it has
   // not — the row is already written.
-  try {
-    await payload.sendEmail({
-      to: workshop.contactEmail ?? siteConfig.email,
-      subject: `New registration to check — ${parsed.data.name}`,
-      html: staffAlertHTML(workshop, {
-        name: parsed.data.name,
-        email: parsed.data.email,
-        phone: parsed.data.phone,
-        amount,
-        category: parsed.data.category,
-        places: parsed.data.groupSize,
-      }),
-    });
-  } catch (error) {
-    console.error("[workshops] staff alert failed:", error);
-  }
+  await sendMail(payload, {
+    to: workshop.contactEmail ?? siteConfig.email,
+    subject: `New registration to check — ${parsed.data.name}`,
+    kind: "staff-alert",
+    workshop: workshop.id,
+    registration: registration.id,
+    html: staffAlertHTML(workshop, {
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      amount,
+      category: parsed.data.category,
+      places: parsed.data.groupSize,
+      priorBookings,
+    }),
+  });
 
   revalidatePath(`/workshops/${workshop.slug}`);
   revalidatePath("/learn/workshops");

@@ -297,72 +297,6 @@ export function certificateHTML(
 }
 
 /**
- * Somebody tried to register who is already on the list.
- *
- * Usually a double-click, in which case this is noise and you ignore it. But
- * it is also what happens when somebody who registered alone comes back to
- * book places for colleagues, and that one is a booking you would otherwise
- * never hear about — the form can only hold one registration per address per
- * workshop, so the second attempt has to reach a person instead.
- */
-export function repeatAttemptHTML(
-  workshop: Workshop,
-  existing: WorkshopRegistration,
-  attempt: {
-    places: number;
-    amount: number;
-    receiptAttached: boolean;
-    hadReceiptAlready: boolean;
-  },
-): string {
-  const interesting =
-    attempt.places > (existing.groupSize ?? 1) || attempt.receiptAttached;
-
-  return `
-<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;padding:24px;color:#1f2937;line-height:1.55">
-  <h1 style="font-size:19px;color:#0b2c49;margin:0 0 14px">
-    ${interesting ? "Someone has tried to book again — worth a look" : "Repeat registration (probably a double-click)"}
-  </h1>
-
-  <p style="margin:0 0 14px">
-    <strong>${esc(existing.name)}</strong> (${esc(existing.email)}) filled in the form for
-    <strong>${esc(workshop.title)}</strong> again. They are already registered, so nothing new
-    was created — there can only be one registration per email address per workshop.
-  </p>
-
-  <table style="border-collapse:collapse;font-size:14px;margin:0 0 18px">
-    ${detailRow("Already registered for", `${existing.groupSize ?? 1} place(s)`)}
-    ${detailRow("This time they asked for", `<strong>${attempt.places} place(s)</strong>`)}
-    ${detailRow("Amount they were quoted", formatRupees(attempt.amount))}
-    ${existing.paymentReference ? detailRow("Their reference", esc(existing.paymentReference)) : ""}
-    ${detailRow(
-      "Receipt",
-      attempt.receiptAttached
-        ? "<strong>A new receipt was attached to their registration</strong>"
-        : attempt.hadReceiptAlready
-          ? "They already had one on file; the new one was not kept"
-          : "None attached",
-    )}
-  </table>
-
-  ${
-    attempt.places > (existing.groupSize ?? 1)
-      ? `<p style="margin:0 0 14px;padding:12px 16px;background:#fffbeb;border-radius:8px;font-size:14px">
-    They have asked for <strong>more places than they are registered for</strong>. That is
-    very likely a group booking they could not make through the form. Open their registration,
-    put the extra places and names under Attendees, and check the money against the bank.
-  </p>`
-      : ""
-  }
-
-  <p style="margin:0 0 14px;font-size:14px">
-    Their registration: open <strong>Workshop Registrations</strong> in the admin and search
-    for ${esc(existing.email)}.
-  </p>
-</div>`;
-}
-
-/**
  * A follow-up to everyone who attended: the feedback form, the handout,
  * whatever else comes after a session.
  *
@@ -457,8 +391,24 @@ export function declineHTML(workshop: Workshop, registration: WorkshopRegistrati
 /** What staff get the moment a registration arrives, so none sits unseen. */
 export function staffAlertHTML(
   workshop: Workshop,
-  args: { name: string; email: string; phone: string; amount: number; category: string; places: number },
+  args: {
+    name: string;
+    email: string;
+    phone: string;
+    amount: number;
+    category: string;
+    places: number;
+    /**
+     * Bookings this address already had on this workshop. Shown so that a
+     * second booking is obvious to the person checking the receipt, who can
+     * then merge them or ask. It is NOT a reason to refuse the booking: that
+     * is exactly what used to happen, and a group leader who came back to
+     * add colleagues was turned away by the form.
+     */
+    priorBookings?: { reference?: string | null; places: number; when: string }[];
+  },
 ) {
+  const prior = args.priorBookings ?? [];
   return `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#1f2937">
   <h1 style="font-size:18px;color:#0b2c49;margin:0 0 12px">New registration awaiting your check</h1>
@@ -469,6 +419,23 @@ export function staffAlertHTML(
     <tr><td style="padding:4px 16px 4px 0;color:#6b7280">Category</td><td style="padding:4px 0">${esc(args.category)}${args.places > 1 ? ` · ${args.places} places` : ""}</td></tr>
     <tr><td style="padding:4px 16px 4px 0;color:#6b7280">Amount claimed</td><td style="padding:4px 0"><strong>${formatRupees(args.amount)}</strong></td></tr>
   </table>
+  ${
+    prior.length > 0
+      ? `<div style="margin:0 0 16px;padding:12px 16px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:4px;font-size:14px">
+    <strong>This address has booked before.</strong> ${esc(args.email)} already holds
+    ${prior.length} ${prior.length === 1 ? "booking" : "bookings"} on this workshop:
+    <div style="padding:6px 0 0;color:#4b5563;font-size:13px">${prior
+      .map(
+        (booking) =>
+          `${esc(booking.reference ?? "no reference")} · ${booking.places} ${booking.places === 1 ? "place" : "places"} · ${esc(booking.when)}`,
+      )
+      .join("<br>")}</div>
+    <div style="padding:8px 0 0">The new one has been written down as its own registration —
+    they may be booking for someone else, or they may have meant to amend the first.
+    Check the receipt, and merge or cancel if it was a mistake.</div>
+  </div>`
+      : ""
+  }
   <p style="margin:0 0 12px">
     Open <a href="${siteConfig.portalUrl}/learn/workshops">${siteConfig.portalUrl}/learn/workshops</a>,
     look at the receipt, and approve it to send their confirmation.

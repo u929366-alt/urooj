@@ -233,19 +233,33 @@ export default async function WorkshopPage({ params }: Params) {
                     Pay the fee, then register and attach your receipt. We check every payment by
                     hand and confirm your place by email.
                   </p>
+                  {/* Two prices, or one. A workshop that charges everybody
+                      the same should say so once, not print the same number
+                      twice under two labels. */}
                   <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                    <p className="text-gray-700">
-                      Professionals{" "}
-                      <strong className="text-primary-900">
-                        {money(workshop.priceProfessional ?? 0)}
-                      </strong>
-                    </p>
-                    <p className="text-gray-700">
-                      Students{" "}
-                      <strong className="text-primary-900">
-                        {money(workshop.priceStudent ?? 0)}
-                      </strong>
-                    </p>
+                    {workshop.priceProfessional === workshop.priceStudent ? (
+                      <p className="text-gray-700">
+                        Fee{" "}
+                        <strong className="text-primary-900">
+                          {money(workshop.priceProfessional ?? 0)}
+                        </strong>
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-gray-700">
+                          Professionals{" "}
+                          <strong className="text-primary-900">
+                            {money(workshop.priceProfessional ?? 0)}
+                          </strong>
+                        </p>
+                        <p className="text-gray-700">
+                          Students{" "}
+                          <strong className="text-primary-900">
+                            {money(workshop.priceStudent ?? 0)}
+                          </strong>
+                        </p>
+                      </>
+                    )}
                   </div>
                   {workshop.feeNote && (
                     <p className="mt-2 text-xs text-gray-500">{workshop.feeNote}</p>

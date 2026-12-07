@@ -197,6 +197,42 @@ const WORKSHOP_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS \`workshop_certificates_created_at_idx\` ON \`workshop_certificates\` (\`created_at\`)`,
   `CREATE INDEX IF NOT EXISTS \`workshop_certificates_updated_at_idx\` ON \`workshop_certificates\` (\`updated_at\`)`,
 
+  /**
+   * The record of every email the portal sends. Added because there was no
+   * way to answer "did that actually go out?" — see the collection.
+   *
+   * `to` is a reserved-ish word in enough dialects to be worth the
+   * backticks; Payload quotes everything, and so does this.
+   */
+  `CREATE TABLE IF NOT EXISTS \`email_log\` (
+	\`id\` integer PRIMARY KEY NOT NULL,
+	\`sent_at\` text NOT NULL,
+	\`status\` text DEFAULT 'sent' NOT NULL,
+	\`kind\` text,
+	\`to\` text NOT NULL,
+	\`cc\` text,
+	\`bcc\` text,
+	\`reply_to\` text,
+	\`subject\` text NOT NULL,
+	\`attachments\` text,
+	\`body\` text,
+	\`error\` text,
+	\`workshop_id\` integer,
+	\`registration_id\` integer,
+	\`updated_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+	\`created_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+	FOREIGN KEY (\`workshop_id\`) REFERENCES \`workshops\`(\`id\`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (\`registration_id\`) REFERENCES \`workshop_registrations\`(\`id\`) ON UPDATE no action ON DELETE set null
+)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_created_at_idx\` ON \`email_log\` (\`created_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_kind_idx\` ON \`email_log\` (\`kind\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_registration_idx\` ON \`email_log\` (\`registration_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_sent_at_idx\` ON \`email_log\` (\`sent_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_status_idx\` ON \`email_log\` (\`status\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_to_idx\` ON \`email_log\` (\`to\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_updated_at_idx\` ON \`email_log\` (\`updated_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`email_log_workshop_idx\` ON \`email_log\` (\`workshop_id\`)`,
+
   `CREATE INDEX IF NOT EXISTS \`payment_receipts_created_at_idx\` ON \`payment_receipts\` (\`created_at\`)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS \`payment_receipts_filename_idx\` ON \`payment_receipts\` (\`filename\`)`,
   `CREATE INDEX IF NOT EXISTS \`payment_receipts_reference_idx\` ON \`payment_receipts\` (\`reference\`)`,
@@ -327,6 +363,20 @@ const ADDED_COLUMNS: Array<{ table: string; column: string; definition: string; 
     column: "workshop_certificates_id",
     definition: "integer REFERENCES workshop_certificates(id) ON DELETE cascade",
     index: "payload_locked_documents_rels_workshop_certificates_id_idx",
+  },
+  // Tells one filling-in of the public form from another, so a double-click
+  // is collapsed and a genuine second booking is not. See the collection.
+  {
+    table: "workshop_registrations",
+    column: "submission_token",
+    definition: "text",
+    index: "workshop_registrations_submission_token_idx",
+  },
+  {
+    table: "payload_locked_documents_rels",
+    column: "email_log_id",
+    definition: "integer REFERENCES email_log(id) ON DELETE cascade",
+    index: "payload_locked_documents_rels_email_log_id_idx",
   },
 ];
 

@@ -32,10 +32,18 @@ export const siteConfig = {
     tiktok: "",
   } as Record<string, string>,
   /**
-   * Blind-copied on every certificate that goes out, so the office keeps a
-   * record of what was awarded to whom without anyone having to remember.
-   * Override with CERTIFICATE_BCC — a comma-separated list — to change it
-   * without a deployment.
+   * Blind-copied on everything the portal sends — confirmations, joining
+   * links, certificates, follow-ups — so the office keeps a record of what
+   * went to whom without anyone having to remember to copy them in.
+   *
+   * Applied centrally in src/lib/lms/mailer.ts rather than at each call
+   * site, because a list that has to be remembered is a list that gets
+   * forgotten. Override with CERTIFICATE_BCC — a comma-separated list — to
+   * change it without a deployment.
+   *
+   * Note this deliberately does NOT cover password-reset mail. Those carry a
+   * token that lets the holder take over an account, and they go out through
+   * Payload's own auth code, which never touches the wrapper.
    */
   certificateBcc: ["ahsan@hunarsaaz.pk", "ceo@hunarsaaz.pk"],
   admissionsEmail: "ceo@hunarsaaz.pk",

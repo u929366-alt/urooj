@@ -81,6 +81,80 @@ const THRIVE_360 = {
 };
 
 /**
+ * "Mastering the Art of Bouncing Back in Life", December 2026.
+ *
+ * Added the same way and for the same reason as the one above: nobody can
+ * run a script on this hosting, and twenty fields typed into the admin from
+ * a flyer is how a date ends up a day out. Every word is from the flyer.
+ *
+ * The one thing not from the flyer is the confirmation letter. THRIVE 360's
+ * is its presenter's own writing, supplied by her. Nobody has written one
+ * for this workshop, so what is below is Hunarsaaz speaking as Hunarsaaz,
+ * signed by the office and not by the presenter — it would be a poor turn to
+ * put words in a psychologist's mouth and send them to a hundred people over
+ * his name. Paste his own letter over it in the admin when he sends one.
+ */
+const BOUNCING_BACK = {
+  title: "Mastering the Art of Bouncing Back in Life",
+  slug: "bouncing-back",
+  tagline: "6 Core Skills for a Stronger You — Building Personal Resilience",
+  summary:
+    "A three-hour online workshop on personal resilience: what it actually is, the six skills " +
+    "it rests on, and how to build them. Practical rather than theoretical — you will measure " +
+    "your own resilience at the start and again at the end, and leave with tools you can keep " +
+    "using. Open to all.",
+  presenterName: "Mehdi Naqvi",
+  presenterTitle: "Clinical Psychologist & Trainer",
+  presenterOrg: "Lecturer in Psychology (BPS-17)",
+  // Taken from the flyer and shipped in public/team with the rest of the site.
+  presenterPhotoUrl: "/team/mehdi-naqvi.jpg",
+  // 2:00pm – 5:00pm Pakistan time on Saturday 19 December 2026.
+  startsAt: "2026-12-19T09:00:00.000Z",
+  endsAt: "2026-12-19T12:00:00.000Z",
+  platform: "Zoom",
+  venueNote: "The joining link will be emailed to you before the session",
+  /**
+   * One fee, because the flyer says "Open for All" and prints one price.
+   * Both fields carry it so that whichever box somebody ticks on the form,
+   * they are asked for Rs 1,000 and nobody is overcharged by a dropdown.
+   */
+  priceProfessional: 1000,
+  priceStudent: 1000,
+  feeNote: "One fee for everybody — Rs 1,000.",
+  contactName: "Urooj Shafi (Associate–Hunarsaaz)",
+  contactEmail: "urooj@hunarsaaz.pk",
+  confirmationIntro: [
+    "Greetings from HunarSaaz!",
+    "Thank you for registering for our upcoming workshop, “Mastering the Art of Bouncing Back in Life: 6 Core Skills for a Stronger You.”",
+    "Resilience is not something people are simply born with. It is built, and it is built out of skills that can be named, practised and strengthened — self-awareness, self-regulation, optimism, mental fitness, strengths of character, and connection to others.",
+    "Over three hours we will work through all six, with tools and resources you can take away, and you will assess your own resilience at the beginning of the session and again at the end so you can see what has shifted.",
+  ].join("\n\n"),
+  confirmationClosing: [
+    "Joining instructions will be emailed to you before the session.",
+    "Thank you for taking this step. We look forward to seeing you there.",
+    "Team HunarSaaz",
+  ].join("\n\n"),
+  status: "open" as const,
+  outcomes: [
+    { text: "Identify the concept of resilience." },
+    { text: "Learn core skills associated with psychological resilience." },
+    { text: "Get access to tools and resources related to resilience." },
+    { text: "Evaluate their own resilience pre- and post-workshop." },
+  ],
+  audience: [{ text: "Open for all" }],
+  includes: [
+    { text: "Self-Awareness" },
+    { text: "Self-Regulation" },
+    { text: "Optimism" },
+    { text: "Mental Fitness" },
+    { text: "Strengths of Character" },
+    { text: "Connection" },
+    { text: "Handouts" },
+    { text: "E-Certificate" },
+  ],
+};
+
+/**
  * Fields added to the workshop after it was first created.
  *
  * A server that installed an earlier release already has the THRIVE 360
@@ -144,7 +218,50 @@ async function reword(payload: Payload, id: number | string, doc: Record<string,
   payload.logger.info("[workshops] reworded the audience list on the THRIVE 360 record");
 }
 
+/**
+ * Create a workshop if its slug is not already taken.
+ *
+ * Idempotent and conservative: it looks for the slug, and if anything at all
+ * comes back it leaves well alone. It never updates, so a date corrected in
+ * the admin stays corrected and a workshop somebody deliberately closed is
+ * not reopened on the next restart.
+ *
+ * Unlike the THRIVE 360 path below it does NOT require the collection to be
+ * empty. It cannot: on the live server the collection already holds THRIVE
+ * 360, so an "only if there are no workshops" guard would mean no workshop
+ * ever reaches production again without being typed in by hand.
+ */
+async function ensureWorkshop(
+  payload: Payload,
+  record: { slug: string; title: string } & Record<string, unknown>,
+): Promise<void> {
+  try {
+    const existing = await payload.find({
+      collection: "workshops",
+      where: { slug: { equals: record.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    });
+    if (existing.docs[0]) return;
+
+    await payload.create({
+      collection: "workshops",
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the
+      // record is a literal checked against the collection at the call site.
+      data: record as any,
+      overrideAccess: true,
+    });
+    payload.logger.info(`[workshops] created the ${record.title} workshop record`);
+  } catch (error) {
+    // One workshop failing to appear must not stop the portal booting.
+    console.error(`[workshops] could not create ${record.slug}:`, error);
+  }
+}
+
 export async function seedFirstWorkshop(payload: Payload): Promise<void> {
+  await ensureWorkshop(payload, BOUNCING_BACK);
+
   try {
     const existing = await payload.find({
       collection: "workshops",

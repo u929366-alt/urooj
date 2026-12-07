@@ -17,9 +17,9 @@ import { siteConfig } from "@/lib/site";
  * thing that only gets noticed by a visitor. Set it to the end of the event
  * and it retires itself.
  */
-const SEEN_KEY = "hs-promo-thrive-360";
-const ENDS_AT = Date.parse("2026-11-14T12:00:00Z"); // 5pm, Saturday 14 November, Pakistan time
-const REGISTER_URL = `${siteConfig.portalUrl}/workshops/thrive-360`;
+const SEEN_KEY = "hs-promo-bouncing-back";
+const ENDS_AT = Date.parse("2026-12-19T12:00:00Z"); // 5pm, Saturday 19 December, Pakistan time
+const REGISTER_URL = `${siteConfig.portalUrl}/workshops/bouncing-back`;
 
 export function PromoModal() {
   const [open, setOpen] = useState(false);
@@ -72,31 +72,37 @@ export function PromoModal() {
         onClick={(event) => event.stopPropagation()}
         className="animate-promo-pop relative flex max-h-[94vh] w-full max-w-sm flex-col overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close announcement"
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        {/* Positioned against the flyer rather than the card, and as a
+            percentage, so it stays clear of the badge in the artwork's own
+            top-right corner at every size the modal is drawn at. Sitting at
+            top-3 it landed squarely on "ONLINE TRAINING WORKSHOP". */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close announcement"
+            className="absolute right-[3%] top-[9%] z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
+          >
+            <X className="h-5 w-5" />
+          </button>
 
-        <a href={REGISTER_URL} onClick={close} className="block">
+          <a href={REGISTER_URL} onClick={close} className="block">
           <Image
-            src="/thrive-360-flyer.jpg"
-            alt="THRIVE 360 — Strengthening Mental Wellbeing Across Life, Education and Workplace. A live Zoom workshop presented by Ms. Asma Ahmed, Consultant Clinical Psychologist, on Saturday 14 November 2026, 3pm to 5pm. Rs 2,000 for professionals, Rs 1,000 for students."
-            width={1122}
-            height={1910}
+            src="/bouncing-back-flyer.png"
+            alt="Mastering the Art of Bouncing Back in Life — 6 Core Skills for a Stronger You. An online training workshop on building personal resilience, led by Mehdi Naqvi, Clinical Psychologist and Trainer, on Saturday 19 December 2026, 2pm to 5pm. Rs 1,000, open to all, with handouts and an e-certificate."
+            width={1080}
+            height={1350}
             priority
             onError={() => setOpen(false)}
             className="h-auto w-full"
           />
-        </a>
+          </a>
+        </div>
 
         <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-gray-100 bg-white p-4">
           <p className="flex items-center gap-1.5 text-sm text-gray-600">
             <CalendarDays className="h-4 w-4 shrink-0 text-secondary-500" aria-hidden />
-            Sat 14 Nov · 3–5pm
+            Sat 19 Dec · 2–5pm
           </p>
           <a
             href={REGISTER_URL}

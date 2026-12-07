@@ -5,9 +5,21 @@ export type EventItem = {
   time: string;
   location: string;
   description: string;
+  /** Where to book. The card becomes a link when this is set. */
+  registerUrl?: string;
 };
 
 export const events: EventItem[] = [
+  {
+    slug: "bouncing-back-2026",
+    title: "Mastering the Art of Bouncing Back in Life",
+    date: "2026-12-19",
+    time: "2:00 – 5:00 PM",
+    location: "Online — Zoom",
+    description:
+      "A three-hour online workshop on building personal resilience, led by Mehdi Naqvi, Clinical Psychologist and Trainer. Six core skills, handouts and an e-certificate. Rs 1,000, open to all.",
+    registerUrl: "https://learn.hunarsaaz.pk/workshops/bouncing-back",
+  },
   {
     slug: "annual-fundraising-dinner-2026",
     title: "Annual Fundraising Dinner",

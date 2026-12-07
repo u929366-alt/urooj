@@ -90,6 +90,7 @@ export interface Config {
     'workshop-registrations': WorkshopRegistration;
     'workshop-certificates': WorkshopCertificate;
     'payment-receipts': PaymentReceipt;
+    'email-log': EmailLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -120,6 +121,7 @@ export interface Config {
     'workshop-registrations': WorkshopRegistrationsSelect<false> | WorkshopRegistrationsSelect<true>;
     'workshop-certificates': WorkshopCertificatesSelect<false> | WorkshopCertificatesSelect<true>;
     'payment-receipts': PaymentReceiptsSelect<false> | PaymentReceiptsSelect<true>;
+    'email-log': EmailLogSelect<false> | EmailLogSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1008,6 +1010,7 @@ export interface WorkshopRegistration {
    * The reference the registrant was given to quote on their bank transfer. Left blank on a registration you add by hand, one is issued automatically when you save.
    */
   paymentReference?: string | null;
+  submissionToken?: string | null;
   /**
    * The transfer receipt they sent in. Open it, check it against the bank, then confirm the payment in Payments.
    */
@@ -1085,6 +1088,46 @@ export interface WorkshopCertificate {
    */
   presenterLine?: string | null;
   issuedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Everything the portal has emailed out, newest first. Read-only — this is the record, not a draft folder.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-log".
+ */
+export interface EmailLog {
+  id: number;
+  sentAt: string;
+  status: 'sent' | 'failed';
+  kind?:
+    ('confirmation' | 'joining' | 'certificate' | 'follow-up' | 'decline' | 'staff-alert' | 'payment' | 'other') | null;
+  /**
+   * Comma-separated if there was more than one.
+   */
+  to: string;
+  cc?: string | null;
+  /**
+   * Who was blind-copied. Not visible to the recipient, but recorded here.
+   */
+  bcc?: string | null;
+  replyTo?: string | null;
+  subject: string;
+  /**
+   * Filenames and sizes. The files themselves are not kept here.
+   */
+  attachments?: string | null;
+  /**
+   * The HTML exactly as it was sent.
+   */
+  body?: string | null;
+  /**
+   * What the mail server said, when it refused.
+   */
+  error?: string | null;
+  workshop?: (number | null) | Workshop;
+  registration?: (number | null) | WorkshopRegistration;
   updatedAt: string;
   createdAt: string;
 }
@@ -1203,6 +1246,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'payment-receipts';
         value: number | PaymentReceipt;
+      } | null)
+    | ({
+        relationTo: 'email-log';
+        value: number | EmailLog;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1730,6 +1777,7 @@ export interface WorkshopRegistrationsSelect<T extends boolean = true> {
   notes?: T;
   status?: T;
   paymentReference?: T;
+  submissionToken?: T;
   receipt?: T;
   receiptUploadedAt?: T;
   verifiedAt?: T;
@@ -1774,6 +1822,27 @@ export interface PaymentReceiptsSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-log_select".
+ */
+export interface EmailLogSelect<T extends boolean = true> {
+  sentAt?: T;
+  status?: T;
+  kind?: T;
+  to?: T;
+  cc?: T;
+  bcc?: T;
+  replyTo?: T;
+  subject?: T;
+  attachments?: T;
+  body?: T;
+  error?: T;
+  workshop?: T;
+  registration?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
