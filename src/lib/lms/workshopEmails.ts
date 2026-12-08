@@ -362,8 +362,16 @@ export function followUpHTML(
       : ""
   }
 
+  ${/*
+    Just who to reply to. This used to lead with the workshop's title, on the
+    reasoning that it told the reader which list they were on — but the panel
+    is also how you write to a past workshop's attendees about a new one, and
+    then the title names the wrong workshop. An email about December signed
+    "THRIVE 360" reads like a mistake, because it is one. The other templates
+    here have always been just the contact line; this now matches them.
+  */ ""}
   <p style="margin:24px 0 0;font-size:13px;color:#6b7280">
-    ${esc(workshop.title)} · ${esc(workshop.contactName ? `${workshop.contactName} — ` : "")}${esc(workshop.contactEmail ?? siteConfig.email)}
+    ${esc(workshop.contactName ? `${workshop.contactName} — ` : "")}${esc(workshop.contactEmail ?? siteConfig.email)}
   </p>
 </div>`;
 }
