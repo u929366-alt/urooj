@@ -890,6 +890,10 @@ export interface Workshop {
    */
   presenterPhotoUrl?: string | null;
   /**
+   * The facilitator's signature on the certificate, e.g. /certificates/signature-mehdi-naqvi.png. Leave blank for the default.
+   */
+  presenterSignatureUrl?: string | null;
+  /**
    * Pakistan time.
    */
   startsAt: string;
@@ -1717,6 +1721,7 @@ export interface WorkshopsSelect<T extends boolean = true> {
   presenterOrg?: T;
   presenterPhoto?: T;
   presenterPhotoUrl?: T;
+  presenterSignatureUrl?: T;
   startsAt?: T;
   endsAt?: T;
   platform?: T;

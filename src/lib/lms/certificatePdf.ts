@@ -1,10 +1,11 @@
 import "server-only";
 
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import QRCode from "qrcode";
 import { siteConfig } from "@/lib/site";
+import { DEFAULT_SIGNATURE, signatureFilename } from "@/lib/lms/certificateSignature";
 import type { Workshop, WorkshopCertificate } from "@/payload-types";
 
 /**
@@ -142,6 +143,25 @@ async function asset(name: string): Promise<Buffer> {
   return readFile(path.join(process.cwd(), "public", "certificates", name));
 }
 
+/**
+ * The facilitator's signature file, as a bare name under public/certificates.
+ *
+ * `signatureSrc` has already refused anything that is not a plain filename,
+ * so there is no path to escape with — but the file may still be missing,
+ * and a missing signature must not take the whole PDF down with it. A
+ * certificate that arrives signed in the default hand is a great deal better
+ * than an email that never arrives at all.
+ */
+async function signatureFile(workshop: Workshop | null): Promise<string> {
+  const file = signatureFilename(workshop);
+  try {
+    await access(path.join(process.cwd(), "public", "certificates", file));
+    return file;
+  } catch {
+    return DEFAULT_SIGNATURE.replace("/certificates/", "");
+  }
+}
+
 export async function certificatePdf(
   certificate: WorkshopCertificate,
   workshop: Workshop | null,
@@ -237,27 +257,67 @@ export async function certificatePdf(
 
   centre(d, "has attended the live online workshop", d.font, 21, 572, MUTED);
 
-  // The workshop, with its trailing number picked out in gold.
+  /**
+   * The workshop, with its trailing number picked out in gold.
+   *
+   * Kept clear of the seal, which sits at a fixed spot on the right
+   * shoulder: a long title used to run straight under it. Same step-down and
+   * same safe width as the HTML certificate, so the printed sheet and the
+   * attached PDF break in the same places.
+   */
   const [head, tail] = splitTitle(certificate.workshopTitle);
-  const titleSize = u(62);
+  const titleLength = certificate.workshopTitle.length;
+  const titleSize = u(titleLength > 44 ? 46 : titleLength > 28 ? 52 : 62);
+  const titleSafe = u(780);
+
   const headW = d.serifBold.widthOfTextAtSize(head, titleSize);
   const tailW = tail ? d.serifBold.widthOfTextAtSize(` ${tail}`, titleSize) : 0;
-  let x = (PAGE_W - (headW + tailW)) / 2;
-  const titleBaseline = y(606) - titleSize;
-  page.drawText(head, { x, y: titleBaseline, size: titleSize, font: d.serifBold, color: NAVY });
-  if (tail) {
-    x += headW;
-    page.drawText(` ${tail}`, {
-      x,
-      y: titleBaseline,
-      size: titleSize,
-      font: d.serifBold,
-      color: GOLD,
-    });
+
+  /** Greedy word wrap — only ever reached by a title too wide for one line. */
+  function wrapped(text: string): string[] {
+    const words = text.split(/\s+/);
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && d.serifBold.widthOfTextAtSize(candidate, titleSize) > titleSafe) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
   }
 
+  const titleLines = headW + tailW <= titleSafe ? [head] : wrapped(head);
+  const titleLead = titleSize * 1.1;
+
+  titleLines.forEach((line, index) => {
+    const isLast = index === titleLines.length - 1;
+    const lineW =
+      d.serifBold.widthOfTextAtSize(line, titleSize) + (isLast && tail ? tailW : 0);
+    let x = (PAGE_W - lineW) / 2;
+    const baseline = y(606) - titleSize - index * titleLead;
+    page.drawText(line, { x, y: baseline, size: titleSize, font: d.serifBold, color: NAVY });
+    if (isLast && tail) {
+      x += d.serifBold.widthOfTextAtSize(line, titleSize);
+      page.drawText(` ${tail}`, {
+        x,
+        y: baseline,
+        size: titleSize,
+        font: d.serifBold,
+        color: GOLD,
+      });
+    }
+  });
+
+  // What follows moves down with it, rather than being written over it.
+  const titleDrop = (titleLines.length - 1) * titleLead;
+
   if (workshop?.tagline) {
-    centre(d, workshop.tagline, d.font, 22, 690, NAVY_MID);
+    centre(d, workshop.tagline, d.font, 22, 690 + titleDrop / K, NAVY_MID);
   }
 
   const facts = [
@@ -269,7 +329,7 @@ export async function certificatePdf(
     workshop?.platform ? `Live on ${workshop.platform}` : "",
   ].filter(Boolean);
   if (facts.length) {
-    centre(d, facts.join("   ·   "), d.font, 18, 730, rgb(0.12, 0.16, 0.22));
+    centre(d, facts.join("   ·   "), d.font, 18, 730 + titleDrop / K, rgb(0.12, 0.16, 0.22));
   }
 
   // The band across the foot: a signature either side, the proof between.
@@ -281,17 +341,24 @@ export async function certificatePdf(
     color: rgb(0xe8 / 255, 0xee / 255, 0xf5 / 255),
   });
 
-  const signatures: [string, string, string, number][] = [
-    [
-      "signature-facilitator.png",
-      withoutHonorific(workshop?.presenterName ?? "Asma Ahmed"),
-      workshop?.presenterTitle ?? "Consultant Clinical Psychologist",
-      PAGE_W * 0.25,
-    ],
-    ["signature-president.png", "Ahsan Ali Mangi", "President", PAGE_W * 0.75],
+  const signatures: { file: string; who: string; what: string; role: string; centreX: number }[] = [
+    {
+      file: await signatureFile(workshop),
+      who: withoutHonorific(workshop?.presenterName ?? "Asma Ahmed"),
+      what: workshop?.presenterTitle ?? "Consultant Clinical Psychologist",
+      role: "Workshop Facilitator",
+      centreX: PAGE_W * 0.25,
+    },
+    {
+      file: "signature-president.png",
+      who: "Ahsan Ali Mangi",
+      what: "President",
+      role: siteConfig.name,
+      centreX: PAGE_W * 0.75,
+    },
   ];
 
-  for (const [file, who, what, centreX] of signatures) {
+  for (const { file, who, what, role, centreX } of signatures) {
     const ink = await doc.embedPng(await asset(file));
     const inkH = u(92);
     const inkW = Math.min((ink.width / ink.height) * inkH, u(330));
@@ -319,9 +386,7 @@ export async function certificatePdf(
     });
 
     const whatSize = u(15);
-    const lines = file.startsWith("signature-facilitator")
-      ? [what, "Workshop Facilitator"]
-      : [what, siteConfig.name];
+    const lines = [what, role];
     lines.forEach((line, index) => {
       page.drawText(line, {
         x: centreX - d.font.widthOfTextAtSize(line, whatSize) / 2,

@@ -124,6 +124,7 @@ const WORKSHOP_STATEMENTS = [
 	\`presenter_org\` text,
 	\`presenter_photo_id\` integer,
 	\`presenter_photo_url\` text,
+	\`presenter_signature_url\` text,
 	\`starts_at\` text NOT NULL,
 	\`ends_at\` text,
 	\`platform\` text DEFAULT 'Zoom',
@@ -377,6 +378,13 @@ const ADDED_COLUMNS: Array<{ table: string; column: string; definition: string; 
     column: "email_log_id",
     definition: "integer REFERENCES email_log(id) ON DELETE cascade",
     index: "payload_locked_documents_rels_email_log_id_idx",
+  },
+  // Which signature goes on this workshop's certificates. A server that
+  // already has the workshops table will not get it from the CREATE above.
+  {
+    table: "workshops",
+    column: "presenter_signature_url",
+    definition: "text",
   },
 ];
 

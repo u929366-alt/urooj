@@ -1,4 +1,5 @@
 import { siteConfig } from "@/lib/site";
+import { signatureSrc } from "@/lib/lms/certificateSignature";
 import type { Workshop, WorkshopCertificate as CertificateDoc } from "@/payload-types";
 
 /**
@@ -112,6 +113,20 @@ export function WorkshopCertificate({
   const nameSize = name.length > 34 ? 52 : name.length > 24 ? 64 : 82;
 
   const [titleHead, titleTail] = splitTitle(certificate.workshopTitle);
+
+  /**
+   * A long title has to give way to the seal.
+   *
+   * The seal sits on the right shoulder at a fixed spot, which is clear of
+   * everything on a short title like THRIVE 360 — but "Mastering the Art of
+   * Bouncing Back in Life" ran straight under it and the last word came out
+   * stamped over. The text is what varies between workshops, so the text is
+   * what moves: it shrinks a step, and TITLE_SAFE keeps even a wrapped line
+   * from reaching the seal's left edge.
+   */
+  const titleLength = certificate.workshopTitle.length;
+  const titleSize = titleLength > 44 ? 46 : titleLength > 28 ? 52 : 62;
+  const TITLE_SAFE = 780;
 
   const facts = [
     day(workshop?.startsAt),
@@ -283,9 +298,10 @@ export function WorkshopCertificate({
                   marginTop: u(10),
                   fontFamily: "Georgia, 'Times New Roman', serif",
                   fontWeight: 900,
-                  fontSize: u(62),
+                  fontSize: u(titleSize),
                   lineHeight: 1.1,
                   color: NAVY,
+                  maxWidth: u(TITLE_SAFE),
                 }}
               >
                 {titleHead}
@@ -325,7 +341,7 @@ export function WorkshopCertificate({
                 <div style={{ height: u(92), display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/certificates/signature-facilitator.png"
+                    src={signatureSrc(workshop)}
                     alt=""
                     style={{ maxHeight: u(92), maxWidth: u(330), width: "auto", display: "block" }}
                   />

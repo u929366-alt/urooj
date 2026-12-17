@@ -55,6 +55,26 @@ export const Workshops: CollectionConfig = {
               "Used when no photo is uploaded above. A path to a picture already on the site, such as /team/asma-ahmed.jpg.",
           },
         },
+        {
+          /**
+           * Whose hand signs the certificate.
+           *
+           * The certificate names the presenter from the record above, so a
+           * second workshop with a different facilitator used to be signed in
+           * the first facilitator's hand — her ink over his name. The file
+           * lives in public/certificates with the rest of the artwork; this
+           * only says which one.
+           *
+           * Left blank it falls back to signature-facilitator.png, which is
+           * what every certificate issued so far has carried.
+           */
+          name: "presenterSignatureUrl",
+          type: "text",
+          admin: {
+            description:
+              "The facilitator's signature on the certificate, e.g. /certificates/signature-mehdi-naqvi.png. Leave blank for the default.",
+          },
+        },
       ],
     },
     {

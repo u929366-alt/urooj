@@ -108,6 +108,9 @@ const BOUNCING_BACK = {
   presenterOrg: "Lecturer in Psychology (BPS-17)",
   // Taken from the flyer and shipped in public/team with the rest of the site.
   presenterPhotoUrl: "/team/mehdi-naqvi.jpg",
+  // His own signature, as supplied, shipped in public/certificates. Without
+  // this the certificate would be signed in Asma Ahmed's hand over his name.
+  presenterSignatureUrl: "/certificates/signature-mehdi-naqvi.png",
   // 2:00pm – 5:00pm Pakistan time on Saturday 19 December 2026.
   startsAt: "2026-12-19T09:00:00.000Z",
   endsAt: "2026-12-19T12:00:00.000Z",
@@ -247,8 +250,8 @@ async function ensureWorkshop(
 
     await payload.create({
       collection: "workshops",
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the
-      // record is a literal checked against the collection at the call site.
+      // The record is a literal, checked against the collection at the call site.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       data: record as any,
       overrideAccess: true,
     });
@@ -259,8 +262,55 @@ async function ensureWorkshop(
   }
 }
 
+/**
+ * Fill a field in on a workshop that already exists.
+ *
+ * `ensureWorkshop` deliberately never updates, which is right — but it means
+ * a field added to a record after that record has shipped never reaches the
+ * live server. This fills one in, and only where it is still empty, so
+ * anything typed into the admin is left exactly as typed.
+ */
+async function fillIfEmpty(
+  payload: Payload,
+  slug: string,
+  field: string,
+  value: string,
+): Promise<void> {
+  try {
+    const found = await payload.find({
+      collection: "workshops",
+      where: { slug: { equals: slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    });
+    const doc = found.docs[0] as unknown as Record<string, unknown> | undefined;
+    if (!doc) return;
+    const current = doc[field];
+    if (typeof current === "string" && current.trim()) return;
+
+    await payload.update({
+      collection: "workshops",
+      id: found.docs[0].id,
+      data: { [field]: value },
+      overrideAccess: true,
+    });
+    payload.logger.info(`[workshops] filled in ${field} on the ${slug} record`);
+  } catch (error) {
+    console.error(`[workshops] could not fill in ${field} on ${slug}:`, error);
+  }
+}
+
 export async function seedFirstWorkshop(payload: Payload): Promise<void> {
   await ensureWorkshop(payload, BOUNCING_BACK);
+  // Added after the record first shipped, so a server that already created
+  // it needs this or its certificates come out in the wrong hand.
+  await fillIfEmpty(
+    payload,
+    BOUNCING_BACK.slug,
+    "presenterSignatureUrl",
+    BOUNCING_BACK.presenterSignatureUrl,
+  );
 
   try {
     const existing = await payload.find({
