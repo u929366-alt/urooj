@@ -17,7 +17,7 @@ export const events: EventItem[] = [
     time: "2:00 – 5:00 PM",
     location: "Online — Zoom",
     description:
-      "A three-hour online workshop on building personal resilience, led by Mehdi Naqvi, Clinical Psychologist and Trainer. Six core skills, handouts and an e-certificate. Rs 1,000, open to all.",
+      "A three-hour online workshop on building personal resilience, led by Mehdi Naqvi, Clinical Psychologist and Lecturer. Six core skills, handouts and an e-certificate. Rs 1,000, open to all.",
     registerUrl: "https://learn.hunarsaaz.pk/workshops/bouncing-back",
   },
   {

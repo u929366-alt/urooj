@@ -104,7 +104,7 @@ const BOUNCING_BACK = {
     "your own resilience at the start and again at the end, and leave with tools you can keep " +
     "using. Open to all.",
   presenterName: "Mehdi Naqvi",
-  presenterTitle: "Clinical Psychologist & Trainer",
+  presenterTitle: "Clinical Psychologist & Lecturer",
   presenterOrg: "Lecturer in Psychology (BPS-17)",
   // Taken from the flyer and shipped in public/team with the rest of the site.
   presenterPhotoUrl: "/team/mehdi-naqvi.jpg",
@@ -342,13 +342,22 @@ async function replaceIfUnchanged(
 
 export async function seedFirstWorkshop(payload: Payload): Promise<void> {
   await ensureWorkshop(payload, BOUNCING_BACK);
-  // The tagline was shortened after the record shipped.
+  // Both reworded after the record shipped. The presenter's title is the one
+  // printed under his signature on every certificate issued for this
+  // workshop, so it had to be right before any of them went out.
   await replaceIfUnchanged(
     payload,
     BOUNCING_BACK.slug,
     "tagline",
     "6 Core Skills for a Stronger You — Building Personal Resilience",
     BOUNCING_BACK.tagline,
+  );
+  await replaceIfUnchanged(
+    payload,
+    BOUNCING_BACK.slug,
+    "presenterTitle",
+    "Clinical Psychologist & Trainer",
+    BOUNCING_BACK.presenterTitle,
   );
   // Added after the record first shipped, so a server that already created
   // it needs this or its certificates come out in the wrong hand.
