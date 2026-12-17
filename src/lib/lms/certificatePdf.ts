@@ -71,18 +71,6 @@ function clock(value?: string | null): string {
   }).format(new Date(value));
 }
 
-function duration(workshop: Workshop | null): string {
-  if (!workshop?.startsAt || !workshop.endsAt) return "";
-  const hours =
-    (new Date(workshop.endsAt).getTime() - new Date(workshop.startsAt).getTime()) / 3600000;
-  if (!Number.isFinite(hours) || hours <= 0) return "";
-  const rounded = Math.round(hours * 2) / 2;
-  if (rounded === 1) return "One hour";
-  if (rounded === 2) return "Two hours";
-  if (rounded === 3) return "Three hours";
-  return `${rounded} hours`;
-}
-
 function splitTitle(title: string): [string, string | null] {
   const match = title.match(/^(.*?)(\s+[0-9][0-9A-Za-z]*)$/);
   if (!match) return [title, null];
@@ -323,10 +311,8 @@ export async function certificatePdf(
   const facts = [
     day(workshop?.startsAt),
     workshop?.startsAt && workshop.endsAt
-      ? `${clock(workshop.startsAt)}–${clock(workshop.endsAt)} PKT`
+      ? `${clock(workshop.startsAt)}–${clock(workshop.endsAt)} PST`
       : "",
-    duration(workshop),
-    workshop?.platform ? `Live on ${workshop.platform}` : "",
   ].filter(Boolean);
   if (facts.length) {
     centre(d, facts.join("   ·   "), d.font, 18, 730 + titleDrop / K, rgb(0.12, 0.16, 0.22));

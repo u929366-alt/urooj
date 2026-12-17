@@ -97,7 +97,7 @@ const THRIVE_360 = {
 const BOUNCING_BACK = {
   title: "Mastering the Art of Bouncing Back in Life",
   slug: "bouncing-back",
-  tagline: "6 Core Skills for a Stronger You — Building Personal Resilience",
+  tagline: "6 Core Skills — Building Personal Resilience",
   summary:
     "A three-hour online workshop on personal resilience: what it actually is, the six skills " +
     "it rests on, and how to build them. Practical rather than theoretical — you will measure " +
@@ -301,8 +301,55 @@ async function fillIfEmpty(
   }
 }
 
+/**
+ * Change a field on a workshop that already exists, but only where it still
+ * holds the exact text it was created with.
+ *
+ * Same reasoning as the audience rewording above: the record on the live
+ * server was created from an earlier release and will not be recreated, so
+ * a correction has to reach it somehow. Matching the old text exactly means
+ * a tagline anybody has since edited in the admin is left alone.
+ */
+async function replaceIfUnchanged(
+  payload: Payload,
+  slug: string,
+  field: string,
+  from: string,
+  to: string,
+): Promise<void> {
+  try {
+    const found = await payload.find({
+      collection: "workshops",
+      where: { slug: { equals: slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    });
+    const doc = found.docs[0] as unknown as Record<string, unknown> | undefined;
+    if (!doc || doc[field] !== from) return;
+
+    await payload.update({
+      collection: "workshops",
+      id: found.docs[0].id,
+      data: { [field]: to },
+      overrideAccess: true,
+    });
+    payload.logger.info(`[workshops] updated ${field} on the ${slug} record`);
+  } catch (error) {
+    console.error(`[workshops] could not update ${field} on ${slug}:`, error);
+  }
+}
+
 export async function seedFirstWorkshop(payload: Payload): Promise<void> {
   await ensureWorkshop(payload, BOUNCING_BACK);
+  // The tagline was shortened after the record shipped.
+  await replaceIfUnchanged(
+    payload,
+    BOUNCING_BACK.slug,
+    "tagline",
+    "6 Core Skills for a Stronger You — Building Personal Resilience",
+    BOUNCING_BACK.tagline,
+  );
   // Added after the record first shipped, so a server that already created
   // it needs this or its certificates come out in the wrong hand.
   await fillIfEmpty(

@@ -70,19 +70,6 @@ function clock(value?: string | null): string {
   }).format(new Date(value));
 }
 
-/** Hours, when both ends are known and it comes out whole. */
-function duration(workshop: Workshop | null): string {
-  if (!workshop?.startsAt || !workshop.endsAt) return "";
-  const hours =
-    (new Date(workshop.endsAt).getTime() - new Date(workshop.startsAt).getTime()) / 3600000;
-  if (!Number.isFinite(hours) || hours <= 0) return "";
-  const rounded = Math.round(hours * 2) / 2;
-  if (rounded === 1) return "One hour";
-  if (rounded === 2) return "Two hours";
-  if (rounded === 3) return "Three hours";
-  return `${rounded} hours`;
-}
-
 /**
  * The title with its trailing number picked out in gold, the way the flyer
  * sets it: THRIVE 360. A title with no trailing number is simply left alone.
@@ -128,13 +115,20 @@ export function WorkshopCertificate({
   const titleSize = titleLength > 44 ? 46 : titleLength > 28 ? 52 : 62;
   const TITLE_SAFE = 780;
 
+  /**
+   * The date and the clock, and nothing else.
+   *
+   * This line used to carry the length and the platform too — "Two hours ·
+   * Live on Zoom". The length said nothing the two times either side of the
+   * dash had not already said, and the line in the body above already calls
+   * it a live online workshop, so naming the software as well was detail a
+   * certificate does not need.
+   */
   const facts = [
     day(workshop?.startsAt),
     workshop?.startsAt && workshop.endsAt
-      ? `${clock(workshop.startsAt)}–${clock(workshop.endsAt)} PKT`
+      ? `${clock(workshop.startsAt)}–${clock(workshop.endsAt)} PST`
       : "",
-    duration(workshop),
-    workshop?.platform ? `Live on ${workshop.platform}` : "",
   ].filter(Boolean);
 
   const issued = new Intl.DateTimeFormat("en-GB", {

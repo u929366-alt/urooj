@@ -100,7 +100,7 @@ function WorkshopCard({ workshop, past }: { workshop: Workshop; past: boolean })
           <span className="inline-flex items-center gap-2">
             <Clock className="h-4 w-4 text-secondary-500" aria-hidden />
             {formatTime(workshop.startsAt)}
-            {workshop.endsAt ? ` – ${formatTime(workshop.endsAt)}` : ""} PKT
+            {workshop.endsAt ? ` – ${formatTime(workshop.endsAt)}` : ""} PST
           </span>
         </div>
 
