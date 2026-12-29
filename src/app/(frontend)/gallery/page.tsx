@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Play } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { GalleryFilterGrid } from "@/components/GalleryFilterGrid";
-import { trainingHighlights } from "@/data/highlights";
+import { bouncingBackGlimpses, trainingHighlights } from "@/data/highlights";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -89,6 +90,51 @@ export default function GalleryPage() {
               className="font-semibold text-primary-600 hover:underline"
             >
               YouTube channel
+            </a>
+            .
+          </p>
+        </Container>
+      </section>
+
+      <section id="workshop-glimpses" className="scroll-mt-24 py-12">
+        <Container>
+          <SectionHeading
+            eyebrow="Glimpses"
+            title="Mastering the Art of Bouncing Back in Life"
+            description="Moments from our December workshop on building personal resilience — six core skills, worked through together over an afternoon."
+          />
+
+          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {bouncingBackGlimpses.map((card, index) => (
+              <figure key={card.src}>
+                {/* The card is 4:5. Sized rather than filled so the grid
+                    never crops one — a slide with its bottom line cut off
+                    is worse than a slightly shorter row. */}
+                <Image
+                  src={card.src}
+                  alt={`${card.title} — ${card.description}`}
+                  width={1080}
+                  height={1350}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  loading={index < 3 ? "eager" : "lazy"}
+                  className="w-full rounded-2xl border border-gray-200 shadow-sm"
+                />
+
+                <figcaption className="mt-3">
+                  <h3 className="font-semibold text-primary-900">{card.title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-gray-600">{card.description}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p className="mt-8 text-sm text-gray-600">
+            The workshop is led by Mehdi Naqvi, Clinical Psychologist and Lecturer.{" "}
+            <a
+              href={`${siteConfig.portalUrl}/workshops`}
+              className="font-semibold text-primary-600 hover:underline"
+            >
+              See upcoming workshops
             </a>
             .
           </p>

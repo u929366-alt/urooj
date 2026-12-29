@@ -57,6 +57,71 @@ export const trainingHighlights: Highlight[] = [
 ];
 
 /**
+ * Stills from a workshop, for the gallery.
+ *
+ * The clips above are the same idea in video; a session nobody filmed still
+ * deserves showing, and a card carries further on social media than a link
+ * to a page does. Each card already has its title printed on it, so the
+ * heading below the picture repeats it on purpose: somebody reading with a
+ * screen reader, or on a connection where the pictures never arrive, gets
+ * the same list of what was covered.
+ *
+ * 1080 × 1350 — the portrait shape Instagram and LinkedIn give the most room
+ * to. Shown four-to-five here so the grid does not have to crop them.
+ */
+export type Glimpse = {
+  /** Under /public/glimpses. */
+  src: string;
+  title: string;
+  description: string;
+};
+
+export const bouncingBackGlimpses: Glimpse[] = [
+  {
+    src: "/glimpses/bouncing-back-1.jpg",
+    title: "Opening reflection",
+    description:
+      "The session opens on a couplet of Ghalib's — when a person grows used to pain, the pain fades; so many hardships fell on me that they became easy.",
+  },
+  {
+    src: "/glimpses/bouncing-back-2.jpg",
+    title: "Setting the tone",
+    description:
+      "How the room will work: join in as much as you feel comfortable, what is shared here stays here, no right or wrong answers — and this is a workshop, not therapy.",
+  },
+  {
+    src: "/glimpses/bouncing-back-3.jpg",
+    title: "What resilience is",
+    description:
+      "The American Psychological Association's definition, and the everyday version of it: the ability to recover and move on when things get hard.",
+  },
+  {
+    src: "/glimpses/bouncing-back-4.jpg",
+    title: "Three common mistakes",
+    description:
+      "That resilient people are never bothered, that you are born with it or you are not, and that you have to cope alone — each set against what is closer to the truth.",
+  },
+  {
+    src: "/glimpses/bouncing-back-5.jpg",
+    title: "Putting on the brakes",
+    description:
+      "Skill 2 of 6, self-regulation. Strong feelings narrow our focus, so pause first and think second — practised together with 7/11 breathing.",
+  },
+  {
+    src: "/glimpses/bouncing-back-6.jpg",
+    title: "Mapping our support",
+    description:
+      "Participants fill in who is around them, and sort the help those people give: practical, emotional, financial, emergency, medical.",
+  },
+  {
+    src: "/glimpses/bouncing-back-7.jpg",
+    title: "Asking for help",
+    description:
+      "Skill 6 of 6, connection. A problem shared is a problem halved — and asking makes the other person feel valued too.",
+  },
+];
+
+/**
  * Registrations and accreditations, with the paperwork behind them.
  *
  * Only things we can show a document for. An organisation that lists an

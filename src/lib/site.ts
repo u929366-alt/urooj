@@ -162,6 +162,11 @@ export const mainNav: NavLink[] = [
         href: "/gallery#training-videos",
         description: "Clips from our workshops",
       },
+      {
+        label: "Workshop Glimpses",
+        href: "/gallery#workshop-glimpses",
+        description: "Inside the resilience workshop",
+      },
       { label: "Blog & News", href: "/blog", description: "Latest stories" },
     ],
   },
