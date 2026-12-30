@@ -122,6 +122,45 @@ export const bouncingBackGlimpses: Glimpse[] = [
 ];
 
 /**
+ * The strip that runs across the home page.
+ *
+ * Both workshops in one row, alternating, so neither looks like the only
+ * thing we have ever run. The two sets are different shapes — the THRIVE 360
+ * stills are frames off a shared screen, the Bouncing Back ones are portrait
+ * cards — and they are left that way on purpose: every tile is the same
+ * HEIGHT and keeps its own width, which reads as a filmstrip. Forcing them
+ * to a common shape would mean cropping the sides off a slide or putting
+ * bars around a card, and both look like a mistake.
+ *
+ * Dimensions are written down rather than measured because the browser has
+ * to reserve the right space before the picture arrives, or the page jumps
+ * as the strip fills in.
+ */
+export type StripTile = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** Where the tile goes when clicked. */
+  href: string;
+};
+
+const THRIVE_POSTER = { width: 1024, height: 466, href: "/gallery#training-videos" };
+const BOUNCING_CARD = { width: 1080, height: 1350, href: "/gallery#workshop-glimpses" };
+
+export const glimpseStrip: StripTile[] = [
+  { src: "/videos/posters/thrive-360-1.jpg", alt: "THRIVE 360: opening the session", ...THRIVE_POSTER },
+  { src: "/glimpses/bouncing-back-1.jpg", alt: "Bouncing Back: the opening reflection", ...BOUNCING_CARD },
+  { src: "/videos/posters/thrive-360-2.jpg", alt: "THRIVE 360: the 360° connection", ...THRIVE_POSTER },
+  { src: "/glimpses/bouncing-back-3.jpg", alt: "Bouncing Back: what resilience is", ...BOUNCING_CARD },
+  { src: "/videos/posters/thrive-360-3.jpg", alt: "THRIVE 360: the reality check", ...THRIVE_POSTER },
+  { src: "/glimpses/bouncing-back-5.jpg", alt: "Bouncing Back: putting on the brakes", ...BOUNCING_CARD },
+  { src: "/videos/posters/thrive-360-4.jpg", alt: "THRIVE 360: who the workshop is for", ...THRIVE_POSTER },
+  { src: "/glimpses/bouncing-back-6.jpg", alt: "Bouncing Back: mapping our support", ...BOUNCING_CARD },
+  { src: "/glimpses/bouncing-back-7.jpg", alt: "Bouncing Back: asking for help", ...BOUNCING_CARD },
+];
+
+/**
  * Registrations and accreditations, with the paperwork behind them.
  *
  * Only things we can show a document for. An organisation that lists an
