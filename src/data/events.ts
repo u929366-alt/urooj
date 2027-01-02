@@ -11,6 +11,18 @@ export type EventItem = {
 
 export const events: EventItem[] = [
   {
+    slug: "agentic-ai-2027",
+    title: "Beyond ChatGPT: The Rise of Agentic AI",
+    date: "2027-01-23",
+    time: "2:00 – 4:00 PM",
+    location: "Online — Zoom",
+    description:
+      "A hands-on two-hour workshop on AI that does the job rather than just answering questions, " +
+      "led by Syed Sana ul Haq Fazli, Full Stack Developer and AI Specialist. Three working tools " +
+      "built live, then you build your own. Rs 5,000.",
+    registerUrl: "https://learn.hunarsaaz.pk/workshops/agentic-ai",
+  },
+  {
     slug: "bouncing-back-2026",
     title: "Mastering the Art of Bouncing Back in Life",
     date: "2026-12-19",

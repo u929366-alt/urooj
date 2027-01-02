@@ -17,9 +17,9 @@ import { siteConfig } from "@/lib/site";
  * thing that only gets noticed by a visitor. Set it to the end of the event
  * and it retires itself.
  */
-const SEEN_KEY = "hs-promo-bouncing-back";
-const ENDS_AT = Date.parse("2026-12-19T12:00:00Z"); // 5pm, Saturday 19 December, Pakistan time
-const REGISTER_URL = `${siteConfig.portalUrl}/workshops/bouncing-back`;
+const SEEN_KEY = "hs-promo-agentic-ai";
+const ENDS_AT = Date.parse("2027-01-23T11:00:00Z"); // 4pm, Saturday 23 January, Pakistan time
+const REGISTER_URL = `${siteConfig.portalUrl}/workshops/agentic-ai`;
 
 export function PromoModal() {
   const [open, setOpen] = useState(false);
@@ -88,8 +88,8 @@ export function PromoModal() {
 
           <a href={REGISTER_URL} onClick={close} className="block">
           <Image
-            src="/bouncing-back-flyer.png"
-            alt="Mastering the Art of Bouncing Back in Life — 6 Core Skills for a Stronger You. An online training workshop on building personal resilience, led by Mehdi Naqvi, Clinical Psychologist and Trainer, on Saturday 19 December 2026, 2pm to 5pm. Rs 1,000, open to all, with handouts and an e-certificate."
+            src="/agentic-ai-flyer.png"
+            alt="Beyond ChatGPT: The Rise of Agentic AI. A hands-on AI workshop led by Syed Sana ul Haq Fazli, Full Stack Developer and AI Specialist, on Saturday 23 January 2027, 2pm to 4pm. Three working tools built live, then you build your own. Rs 5,000."
             width={1080}
             height={1350}
             priority
@@ -102,7 +102,7 @@ export function PromoModal() {
         <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-gray-100 bg-white p-4">
           <p className="flex items-center gap-1.5 text-sm text-gray-600">
             <CalendarDays className="h-4 w-4 shrink-0 text-secondary-500" aria-hidden />
-            Sat 19 Dec · 2–5pm
+            Sat 23 Jan · 2–4pm
           </p>
           <a
             href={REGISTER_URL}

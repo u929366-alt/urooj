@@ -158,6 +158,86 @@ const BOUNCING_BACK = {
 };
 
 /**
+ * "Beyond ChatGPT: The Rise of Agentic AI", January 2027.
+ *
+ * Added the same way as the two above, and for the same reason.
+ *
+ * Three things on this one are NOT from the flyer, because the flyer does
+ * not say them, and each is written here so nobody has to guess later:
+ *
+ *   - The start time. The flyer prints a date and a duration but no clock
+ *     time; 2–4pm Pakistan time was confirmed separately.
+ *   - The audience. Bouncing Back's flyer said "Open for All" in so many
+ *     words and this one says nothing, so "Open to all" is the house
+ *     default rather than anything the artwork claims. Narrow it in the
+ *     admin if this one is meant for students only.
+ *   - The confirmation letter, which is Hunarsaaz speaking as Hunarsaaz.
+ *
+ * What is deliberately absent is as important. The flyer promises three
+ * tools built live and a go at building your own. It does NOT promise
+ * handouts or a certificate, so neither is listed: a registration page may
+ * restate what the flyer offered and must not quietly offer more.
+ *
+ * There is no presenterSignatureUrl either, because nobody has sent his
+ * signature. If certificates are issued for this workshop before one
+ * arrives, every one of them goes out signed in the default hand over his
+ * name — see certificateSignature.ts. Get the signature first.
+ */
+const AGENTIC_AI = {
+  title: "Beyond ChatGPT: The Rise of Agentic AI",
+  slug: "agentic-ai",
+  tagline: "Discover AI that does not just answer questions, but gets work done",
+  summary:
+    "A hands-on two-hour workshop on agentic AI — the difference between chatting with AI and " +
+    "handing it a job to do. Three working tools are built live in front of you: a job " +
+    "application tracker, a notes-to-quiz maker and a hackathon finder. Then it is your turn, " +
+    "with the trainer on hand while you build your own.",
+  presenterName: "Syed Sana ul Haq Fazli",
+  presenterTitle: "Full Stack Developer & AI Specialist",
+  presenterOrg: "20+ years building digital systems for ECP, WFP, IFES & GIZ",
+  // Cropped from the flyer and shipped in public/team with the rest.
+  presenterPhotoUrl: "/team/sana-ul-haq-fazli.jpg",
+  // 2:00pm – 4:00pm Pakistan time on Saturday 23 January 2027.
+  startsAt: "2027-01-23T09:00:00.000Z",
+  endsAt: "2027-01-23T11:00:00.000Z",
+  platform: "Zoom",
+  venueNote: "The joining link will be emailed to you before the session",
+  // One fee, as on the flyer: both fields carry it so that whichever box
+  // somebody ticks on the form, nobody is overcharged by a dropdown.
+  priceProfessional: 5000,
+  priceStudent: 5000,
+  feeNote: "One fee for everybody — Rs 5,000.",
+  contactName: "Urooj Shafi (Associate–Hunarsaaz)",
+  contactEmail: "urooj@hunarsaaz.pk",
+  confirmationIntro: [
+    "Greetings from HunarSaaz!",
+    "Thank you for registering for our upcoming workshop, “Beyond ChatGPT: The Rise of Agentic AI.”",
+    "Most people have used AI to answer a question. Far fewer have handed it a job and had it come back done. That is the difference this session is about.",
+    "Over two hours we will build three working tools in front of you — a job application tracker, a notes-to-quiz maker and a hackathon finder — and then you will build your own, with the trainer on hand while you do it.",
+  ].join("\n\n"),
+  confirmationClosing: [
+    "Joining instructions will be emailed to you before the session.",
+    "Come with a laptop if you can: the last part of the session is yours to build in.",
+    "We look forward to seeing you there.",
+    "Team HunarSaaz",
+  ].join("\n\n"),
+  status: "open" as const,
+  outcomes: [
+    { text: "What agentic AI is and how it differs from ChatGPT." },
+    { text: "How to hand a task to AI and check the results." },
+    { text: "How to write instructions that get the job done." },
+    { text: "Simple rules to use AI safely and responsibly." },
+  ],
+  audience: [{ text: "Open to all" }],
+  includes: [
+    { text: "Job Application Tracker — built live" },
+    { text: "Notes-to-Quiz Maker — built live" },
+    { text: "Hackathon Finder — built live" },
+    { text: "Build your own, with expert guidance" },
+  ],
+};
+
+/**
  * Fields added to the workshop after it was first created.
  *
  * A server that installed an earlier release already has the THRIVE 360
@@ -342,6 +422,7 @@ async function replaceIfUnchanged(
 
 export async function seedFirstWorkshop(payload: Payload): Promise<void> {
   await ensureWorkshop(payload, BOUNCING_BACK);
+  await ensureWorkshop(payload, AGENTIC_AI);
   // Both reworded after the record shipped. The presenter's title is the one
   // printed under his signature on every certificate issued for this
   // workshop, so it had to be right before any of them went out.
